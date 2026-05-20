@@ -37,7 +37,6 @@
 3. Выбери файл `autoaudit-0.1.0.vsix` (он появится после сборки)
 
 **Или через терминал:**
-```bash
 cd extension
 npm install
 npm run compile
