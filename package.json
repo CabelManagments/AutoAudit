@@ -1,0 +1,92 @@
+{
+  "name": "autoaudit-ai",
+  "displayName": "AutoAudit - AI Security Analyzer",
+  "description": "Gemini 3 Flash powered code vulnerability analyzer",
+  "version": "0.1.0",
+  "publisher": "ErrorPrompts",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Security"
+  ],
+  "activationEvents": [
+    "onLanguage:javascript",
+    "onLanguage:typescript",
+    "onLanguage:python",
+    "onLanguage:java",
+    "onLanguage:csharp",
+    "onLanguage:cpp",
+    "onLanguage:rust",
+    "onLanguage:go"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "autoaudit.analyze",
+        "title": "AutoAudit: Analyze Current File"
+      },
+      {
+        "command": "autoaudit.analyzeSelection",
+        "title": "AutoAudit: Analyze Selected Code"
+      },
+      {
+        "command": "autoaudit.configureApiKey",
+        "title": "AutoAudit: Configure Gemini API Key"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "autoaudit.analyze",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a"
+      },
+      {
+        "command": "autoaudit.analyzeSelection",
+        "key": "ctrl+shift+s",
+        "mac": "cmd+shift+s"
+      }
+    ],
+    "configuration": {
+      "title": "AutoAudit",
+      "properties": {
+        "autoaudit.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Google Gemini API Key (get from https://aistudio.google.com/)"
+        },
+        "autoaudit.model": {
+          "type": "string",
+          "default": "gemini-2.0-flash-exp",
+          "enum": ["gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-1.5-flash"],
+          "description": "Gemini model to use"
+        },
+        "autoaudit.maxTokens": {
+          "type": "number",
+          "default": 8192,
+          "description": "Maximum tokens for response"
+        },
+        "autoaudit.temperature": {
+          "type": "number",
+          "default": 0.3,
+          "description": "Creativity (0 = deterministic, 1 = creative)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0"
+  }
+}

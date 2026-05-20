@@ -1,0 +1,135 @@
+import * as vscode from 'vscode';
+import { Vulnerability } from './types';
+
+export class AutoAuditCodeActionProvider implements vscode.CodeActionProvider {
+    public static readonly providedCodeActionKinds = [
+        vscode.CodeActionKind.QuickFix
+    ];
+
+    private vulnerabilities: Map<string, Vulnerability[]> = new Map();
+
+    updateVulnerabilities(uri: string, vulns: Vulnerability[]) {
+        this.vulnerabilities.set(uri, vulns);
+    }
+
+    clearVulnerabilities(uri: string) {
+        this.vulnerabilities.delete(uri);
+    }
+
+    provideCodeActions(
+        document: vscode.TextDocument,
+        range: vscode.Range,
+        context: vscode.CodeActionContext,
+        token: vscode.CancellationToken
+    ): vscode.CodeAction[] {
+        const uri = document.uri.toString();
+        const vulns = this.vulnerabilities.get(uri) || [];
+        
+        const actions: vscode.CodeAction[] = [];
+        
+        for (const vuln of vulns) {
+            const vulnRange = new vscode.Range(
+                vuln.line - 1, vuln.column - 1,
+                vuln.endLine - 1, vuln.endColumn - 1
+            );
+            
+            if (range.intersection(vulnRange)) {
+                const fix = this.createFixForVulnerability(document, vuln);
+                if (fix) {
+                    actions.push(fix);
+                }
+            }
+        }
+        
+        return actions;
+    }
+
+    private createFixForVulnerability(document: vscode.TextDocument, vuln: Vulnerability): vscode.CodeAction | null {
+        switch (vuln.ruleId) {
+            case 'sql-injection':
+                return this.createSQLiFix(document, vuln);
+            case 'xss':
+                return this.createXSSFix(document, vuln);
+            case 'command-injection':
+                return this.createCommandInjectionFix(document, vuln);
+            default:
+                return null;
+        }
+    }
+
+    private createSQLiFix(document: vscode.TextDocument, vuln: Vulnerability): vscode.CodeAction {
+        const fix = new vscode.CodeAction('🔒 Fix SQL Injection with parameterized query', vscode.CodeActionKind.QuickFix);
+        const range = new vscode.Range(
+            vuln.line - 1, vuln.column - 1,
+            vuln.endLine - 1, vuln.endColumn - 1
+        );
+        
+        const originalText = document.getText(range);
+        
+        // Пример исправления: конкатенация → параметризованный запрос
+        let fixedText = originalText;
+        
+        // Простейшее исправление для Python
+        if (document.languageId === 'python') {
+            if (originalText.includes('execute') || originalText.includes('cursor.')) {
+                fixedText = originalText
+                    .replace(/f?\"[^\"]*\{[^\}]+\}[^\"]*\"/g, '?')
+                    .replace(/f?'[^']*\{[^}]+\}[^']*'/g, '?')
+                    + '\n# Use parameterized query: cursor.execute(query, (param1, param2))';
+            }
+        }
+        
+        // Для JavaScript/TypeScript
+        if (document.languageId === 'javascript' || document.languageId === 'typescript') {
+            if (originalText.includes('`') && originalText.includes('${')) {
+                fixedText = originalText.replace(/\$\{[^}]+\}/g, '?');
+            }
+        }
+        
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(document.uri, range, fixedText);
+        fix.edit = edit;
+        fix.diagnostics = [new vscode.Diagnostic(range, vuln.message, vscode.DiagnosticSeverity.Error)];
+        
+        return fix;
+    }
+
+    private createXSSFix(document: vscode.TextDocument, vuln: Vulnerability): vscode.CodeAction {
+        const fix = new vscode.CodeAction('🔒 Fix XSS with escaping', vscode.CodeActionKind.QuickFix);
+        const range = new vscode.Range(
+            vuln.line - 1, vuln.column - 1,
+            vuln.endLine - 1, vuln.endColumn - 1
+        );
+        
+        const originalText = document.getText(range);
+        let fixedText = originalText;
+        
+        if (document.languageId === 'javascript' || document.languageId === 'typescript') {
+            if (originalText.includes('innerHTML')) {
+                fixedText = originalText.replace('innerHTML', 'textContent');
+            } else if (originalText.includes('document.write')) {
+                fixedText = `// Use textContent instead:\n${originalText}`;
+            }
+        }
+        
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(document.uri, range, fixedText);
+        fix.edit = edit;
+        
+        return fix;
+    }
+
+    private createCommandInjectionFix(document: vscode.TextDocument, vuln: Vulnerability): vscode.CodeAction {
+        const fix = new vscode.CodeAction('🔒 Fix Command Injection with array arguments', vscode.CodeActionKind.QuickFix);
+        const range = new vscode.Range(
+            vuln.line - 1, vuln.column - 1,
+            vuln.endLine - 1, vuln.endColumn - 1
+        );
+        
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(document.uri, range, vuln.suggestion);
+        fix.edit = edit;
+        
+        return fix;
+    }
+}
