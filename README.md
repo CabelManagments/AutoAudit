@@ -27,10 +27,21 @@
 
 ## 🔧 Installation
 
-1. Install from [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=ErrorPromts.autoaudit)
-2. Get free API key from [Google AI Studio](https://aistudio.google.com/)
-3. `Ctrl+Shift+P` → `AutoAudit: Configure API Key`
-4. Open any code file → Save → See results
+## Установка вручную
+
+1. Скачай репозиторий:  
+   `git clone https://github.com/CabelManagments/AutoAudit.git`
+
+2. Открой VSCode → Extensions (Ctrl+Shift+X) → `...` → `Install from VSIX...`
+
+3. Выбери файл `autoaudit-0.1.0.vsix` (он появится после сборки)
+
+**Или через терминал:**
+```bash
+cd extension
+npm install
+npm run compile
+# F5 для запуска в режиме разработки
 
 ## 💰 Pricing
 
